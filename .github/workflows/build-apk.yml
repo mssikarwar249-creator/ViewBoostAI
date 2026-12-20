@@ -15,9 +15,10 @@ jobs:
     timeout-minutes: 25
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-      - name: Set up JDK 21
+      - name: Set up JDK 21 (Temurin)
         uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -49,7 +50,6 @@ jobs:
       - name: Prepare debug keystore and env
         shell: bash
         run: |
-          if [ ! -f gradlew ]; then echo "ERROR: gradlew missing!"; ls -la; exit 1; fi
           if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
             tr -d '\n\r ' < debug.keystore.base64 | base64 -d > debug.keystore || rm -f debug.keystore
           fi
@@ -57,19 +57,29 @@ jobs:
             keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
           if [ ! -f .env ] && [ -f .env.example ]; then cp .env.example .env; fi
-          chmod +x gradlew
+          ls -la app/ || true
 
-      - name: Build Debug APK
+      - name: Build Debug APK (Gradle 9.3.1)
         shell: bash
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace --no-configuration-cache
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            GRADLE_CMD="./gradlew"
+          else
+            curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp
+            GRADLE_CMD="/tmp/gradle-9.3.1/bin/gradle"
+          fi
+          "$GRADLE_CMD" :app:assembleDebug --no-daemon --stacktrace --no-configuration-cache
 
-      - name: Copy APK
+      - name: Copy APK with clear name
         shell: bash
         run: |
           mkdir -p apk-output
           cp app/build/outputs/apk/debug/app-debug.apk apk-output/ViewBoost-AI-debug.apk
+          ls -lh apk-output/ViewBoost-AI-debug.apk
 
-      - name: Upload APK artifact
+      - name: Upload ViewBoost AI APK artifact
         uses: actions/upload-artifact@v6
         with:
           name: ViewBoost-AI-APK
@@ -77,7 +87,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish direct APK on Releases
+      - name: Publish direct APK download on Releases
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -85,5 +95,5 @@ jobs:
           if gh release view latest-apk >/dev/null 2>&1; then
             gh release upload latest-apk apk-output/ViewBoost-AI-debug.apk --clobber
           else
-            gh release create latest-apk apk-output/ViewBoost-AI-debug.apk --title "ViewBoost AI (Latest APK)" --notes "Tap ViewBoost-AI-debug.apk below to install on Android." --latest
+            gh release create latest-apk apk-output/ViewBoost-AI-debug.apk --title "ViewBoost AI (Latest APK)" --notes "Tap ViewBoost-AI-debug.apk below to download and install on Android." --latest
           fi
