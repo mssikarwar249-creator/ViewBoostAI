@@ -1,0 +1,6 @@
+{
+  "name": "ViewBoost AI",
+  "description": "ViewBoost AI v1.0 — Bilingual (Hindi & English) YouTube Growth Consultant with all 8 phases live: Read-Only YouTube OAuth, Channel Doctor, Gemini AI Studio, Live RSS/Trends, Creator Studio, Growth Hub & Security Console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

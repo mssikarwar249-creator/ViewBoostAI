@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="studio_bg_dark">#0B0F17</color>
+    <color name="studio_surface_dark">#131A26</color>
+    <color name="brand_vermilion">#FF3B30</color>
+    <color name="brand_amber">#F59E0B</color>
+    <color name="brand_emerald">#10B981</color>
+</resources>
